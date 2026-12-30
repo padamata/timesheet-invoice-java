@@ -1,0 +1,9 @@
+CREATE TABLE employees (id BIGSERIAL PRIMARY KEY, name VARCHAR(150) NOT NULL, email VARCHAR(150));
+CREATE TABLE clients (id BIGSERIAL PRIMARY KEY, name VARCHAR(200) NOT NULL, billing_address TEXT);
+CREATE TABLE projects (id BIGSERIAL PRIMARY KEY, client_id BIGINT NOT NULL REFERENCES clients(id), name VARCHAR(200) NOT NULL);
+CREATE TABLE assignments (id BIGSERIAL PRIMARY KEY, employee_id BIGINT NOT NULL REFERENCES employees(id), project_id BIGINT NOT NULL REFERENCES projects(id), hourly_rate NUMERIC(12,2) NOT NULL CHECK(hourly_rate >= 0), overtime_multiplier NUMERIC(5,2) NOT NULL DEFAULT 1.5 CHECK(overtime_multiplier >= 0));
+CREATE TABLE timesheets (id BIGSERIAL PRIMARY KEY, assignment_id BIGINT NOT NULL REFERENCES assignments(id), period_start DATE NOT NULL, period_end DATE NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'DRAFT', screenshot_path TEXT, raw_ocr_text TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), CHECK(period_end >= period_start), UNIQUE(assignment_id,period_start,period_end));
+CREATE TABLE timesheet_entries (id BIGSERIAL PRIMARY KEY, timesheet_id BIGINT NOT NULL REFERENCES timesheets(id), work_date DATE NOT NULL, regular_hours NUMERIC(6,2) NOT NULL DEFAULT 0 CHECK(regular_hours >= 0), overtime_hours NUMERIC(6,2) NOT NULL DEFAULT 0 CHECK(overtime_hours >= 0), UNIQUE(timesheet_id,work_date));
+CREATE TABLE invoices (id BIGSERIAL PRIMARY KEY, timesheet_id BIGINT NOT NULL UNIQUE REFERENCES timesheets(id), invoice_number VARCHAR(60) NOT NULL UNIQUE, invoice_date DATE NOT NULL, due_date DATE NOT NULL, subtotal NUMERIC(14,2) NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'ISSUED');
+CREATE TABLE invoice_items (id BIGSERIAL PRIMARY KEY, invoice_id BIGINT NOT NULL REFERENCES invoices(id), description VARCHAR(255) NOT NULL, quantity NUMERIC(10,2) NOT NULL, unit_rate NUMERIC(12,2) NOT NULL, amount NUMERIC(14,2) NOT NULL);
+CREATE INDEX idx_entries_timesheet ON timesheet_entries(timesheet_id);
